@@ -1,6 +1,13 @@
 ---
 name: money-money-come
-description: ChainFace（链上地址社交画像）— AI-assisted smart-money wallet copilot for BSC, Solana, and EVM: (1) generate 6-part social portrait cards with 100-point scoring, nicknames, multi-chain coverage, and credibility levels; (2) batch import/clean wallets (JSON/CSV/TXT) and classify into 3D Signal Groups (Win Rate x Trading Habit x Position Size) with per-group exports; (3) enforce 3D group rules and natural-language Telegram templates in real-time signal monitoring; and (4) run honest signal quality replay (observed vs estimated) and pool rotation. Default to analysis, backtesting, and alerts only.
+description: >-
+  ChainFace（链上地址社交画像）— AI-assisted smart-money wallet copilot for BSC, Solana, and EVM:
+  generate 6-part social portrait cards with 100-point scoring, nicknames, multi-chain coverage,
+  and credibility levels; batch import/clean wallets (JSON/CSV/TXT) and classify into 3D Signal
+  Groups (Win Rate x Trading Habit x Position Size) with per-group exports; enforce 3D group rules
+  and natural-language Telegram templates in real-time signal monitoring; and run honest signal
+  quality replay (observed vs estimated) and pool rotation. Default to analysis, backtesting, and
+  alerts only.
 ---
 
 # ChainFace — 链上地址社交画像（Skill: `money-money-come`）
