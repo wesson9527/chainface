@@ -1,5 +1,13 @@
 import fs from "node:fs";
 import { spawnSync } from "node:child_process";
+import { classifySignalGroup3D } from "./lib_smart_wallets.mjs";
+import {
+  loadSafeTrackedWalletsFromGroups,
+  groupedProfileStats3D,
+  evaluatePrivateSignalRules,
+  renderConfiguredTelegramSignal,
+  groupDisplayLabel,
+} from "./bsc_signal_logic.mjs";
 
 const activeAddressesPath = process.env.SMART_WALLET_ADDRESSES_PATH || "data/smart_wallets_active_recent_bsc_dex.txt";
 const statePath = "data/bsc_signal_monitor_state.json";
@@ -241,12 +249,14 @@ function loadSmartWalletProfiles() {
 
 function loadSafeTrackedWallets() {
   const groupJson = loadJson(smartWalletGroupsPath, {});
-  const pool = [
-    ...(Array.isArray(groupJson.safeSignalPool) ? groupJson.safeSignalPool : []),
-    ...(observeSignalEnabled && Array.isArray(groupJson.observeSignalPool) ? groupJson.observeSignalPool : []),
-  ];
-  if (pool.length) return pool.map((row) => String(row.walletAddress || "").toLowerCase()).filter(Boolean);
-  return fs.readFileSync(activeAddressesPath, "utf8").split(/\s+/).filter(Boolean);
+  const wallets = loadSafeTrackedWalletsFromGroups(groupJson, {
+    observeSignalEnabled,
+    targetGroups: privateRules.targetGroups,
+  });
+  if (!wallets.length) {
+    console.warn(`[monitor] safeSignalPool/signalGroups3D is empty in ${smartWalletGroupsPath}; skipping raw fallback (${activeAddressesPath}) to prevent unvetted wallets.`);
+  }
+  return wallets;
 }
 
 function runJson(args, timeout = 25_000) {
@@ -1268,10 +1278,17 @@ function combineEvents(events) {
       const profile = walletProfileMeta(wallet);
       if (!profile) continue;
       if (!safeTrackedWallets.includes(wallet)) continue;
+      const g3d = profile.signalGroup3DCode
+        ? { groupCode: profile.signalGroup3DCode, signalGroupName: profile.signalGroup3D || groupDisplayLabel(profile.signalGroup3DCode), active: profile.activeInSignalPool !== false }
+        : classifySignalGroup3D(profile);
+      if (!g3d.active) continue;
       item.smartWalletProfiles.push({
         walletAddress: wallet,
         profile: profile.profile,
         profileLabel: profile.profileLabel || profileCn(profile.profile),
+        signalGroup3DCode: g3d.groupCode,
+        signalGroup3D: g3d.signalGroupName,
+        activeInSignalPool: g3d.active,
         walletTier: profile.walletTier || "",
         walletStyleLabel: profile.walletStyleLabel || "",
         walletValueScore: profile.walletValueScore || 0,
@@ -1309,92 +1326,18 @@ function dedupeProfiles(rows) {
 }
 
 function groupedProfileStats(event) {
-  const profiles = event.smartWalletProfiles || [];
-  const positive = new Set(["hundred_x_hunter", "ten_k_profit_champion", "hot_meme_sniper", "conviction_reloader"]);
-  const counts = {};
-  const coreCounts = {};
-  const walletsByProfile = {};
-  for (const row of profiles) {
-    const profile = String(row.profile || "");
-    if (!positive.has(profile)) continue;
-    counts[profile] = (counts[profile] || 0) + 1;
-    if (!row.walletTier || row.walletTier === "核心") coreCounts[profile] = (coreCounts[profile] || 0) + 1;
-    walletsByProfile[profile] = walletsByProfile[profile] || [];
-    walletsByProfile[profile].push(String(row.walletAddress || "").toLowerCase());
-  }
-
-  let topProfile = "";
-  let topCount = 0;
-  for (const [profile, count] of Object.entries(coreCounts)) {
-    if (count > topCount) {
-      topProfile = profile;
-      topCount = count;
-    }
-  }
-  const activeGroups = Object.entries(counts)
-    .filter(([, count]) => count > 0)
-    .map(([profile, count]) => ({
-      profile,
-      label: profileCn(profile),
-      count,
-      coreCount: coreCounts[profile] || 0,
-      wallets: walletsByProfile[profile] || [],
-    }))
-    .sort((a, b) => b.count - a.count);
-  const qualifiedGroups = activeGroups.filter((row) => row.coreCount >= minPrivateWallets);
-  const observeQualifiedGroups = activeGroups.filter((row) => row.count >= observeMinWallets);
-  const activeGroupCount = activeGroups.length;
-  const qualifiedGroupCount = qualifiedGroups.length;
-  const observeQualifiedGroupCount = observeQualifiedGroups.length;
-  const crossGroupCount = activeGroups.reduce((sum, row) => sum + row.count, 0);
-  const crossGroupCoreCount = Object.values(coreCounts).reduce((sum, count) => sum + count, 0);
-  const sources = new Set(event.sources || [event.source]);
-  const externalConfirm = ["okx", "gmgn_smartmoney", "gmgn_market", "gmgn_trending", "fourmeme", "binance_meme", "binance_topic"]
-    .some((source) => sources.has(source));
-  const triggerCount = profiles.length;
-  const observeTop = activeGroups[0] || {};
-  const observeTopProfile = observeTop.profile || "";
-  const observeTopCount = Number(observeTop.count || 0);
-  const observeQualifies = observeSignalEnabled
-    && (!observeRequireExternalConfirm || externalConfirm)
-    && (observeSameGroupRequired ? observeTopCount >= observeMinWallets : crossGroupCount >= observeMinWallets);
-  const signalLevel = qualifiedGroupCount >= 2 ? "多组强信号"
-    : activeGroupCount >= 2 && topCount >= minPrivateWallets ? "多组共振"
-    : topCount >= strongPrivateWallets || (topCount >= minPrivateWallets && externalConfirm) ? "强信号"
-    : topCount >= minPrivateWallets ? "正式信号"
-      : observeQualifies ? "观察信号"
-        : crossGroupObserveEnabled && activeGroupCount >= 2 && crossGroupCoreCount >= minPrivateWallets ? "跨组观察"
-        : triggerCount >= 1 ? "观察信号"
-        : "无信号";
-  const triggerMode = qualifiedGroupCount >= 2 ? "multi_group"
-    : topCount >= minPrivateWallets ? "same_group"
-      : observeQualifies ? "observe_group"
-        : crossGroupObserveEnabled && activeGroupCount >= 2 ? "cross_group_observe"
-        : "observe";
-
-  return {
-    counts,
-    coreCounts,
-    walletsByProfile,
-    activeGroups,
-    qualifiedGroups,
-    observeQualifiedGroups,
-    activeGroupCount,
-    qualifiedGroupCount,
-    observeQualifiedGroupCount,
-    crossGroupCount,
-    crossGroupCoreCount,
-    topProfile,
-    topCount,
-    observeTopProfile,
-    observeTopCount,
-    triggerCount,
-    externalConfirm,
-    signalLevel,
-    triggerMode,
-    qualifies: sameGroupRequired ? topCount >= minPrivateWallets : crossGroupCoreCount >= minPrivateWallets,
-    observeQualifies,
-  };
+  return groupedProfileStats3D(event, {
+    minPrivateWallets,
+    strongPrivateWallets,
+    sameGroupRequired,
+    crossGroupObserveEnabled,
+    observeSignalEnabled,
+    observeMinWallets,
+    observeSameGroupRequired,
+    observeRequireExternalConfirm,
+    groupRules: privateRules.groupRules || {},
+    targetGroups: privateRules.targetGroups || [],
+  });
 }
 
 function buildSentimentGroup(event) {
@@ -1503,7 +1446,7 @@ function groupedSignalSummary(event) {
 function telegramSignalMessage(event, trade) {
   const grouped = groupedSignalSummary(event);
   const groupStats = grouped.groupStats || event.groupedProfileStats || groupedProfileStats(event);
-  const groupLabel = grouped.topProfile ? profileCn(grouped.topProfile) : (event.sentimentGroup?.label || "中性观察");
+  const groupLabel = grouped.topProfile ? groupDisplayLabel(grouped.topProfile) : (event.sentimentGroup?.label || "中性观察");
   const sourceText = event.sources?.join(" + ") || event.source || "unknown";
   const namesText = grouped.names.join("、") || "n/a";
   const okxOfficialLine = (event.sources || []).includes("okx")
@@ -1560,7 +1503,17 @@ function telegramSignalMessage(event, trade) {
   }
 
   lines.push(`⚠️ <b>风险</b>：默认仅分析和提醒，不代表实盘建议。`);
-  return lines.join("\n");
+  const fullMessage = lines.join("\n");
+  if (signalRules.template && Array.isArray(signalRules.template.fields) && signalRules.template.fields.length) {
+    return renderConfiguredTelegramSignal({
+      event,
+      groupedStats: groupStats,
+      template: signalRules.template,
+      namesText,
+      fallbackText: fullMessage,
+    });
+  }
+  return fullMessage;
 }
 
 function telegramOkxSignalMessage(event) {
@@ -1584,7 +1537,17 @@ function telegramOkxSignalMessage(event) {
     `📝 <b>备注</b>：OKX 官方 Signal 原样转发；这条不代表你的私有聪明钱地址池已经同组共振。`,
     `⚠️ <b>提醒</b>：仅供观察，不构成买入建议。`,
   ];
-  return lines.join("\n");
+  const fullMessage = lines.join("\n");
+  if (signalRules.template && Array.isArray(signalRules.template.fields) && signalRules.template.fields.length) {
+    return renderConfiguredTelegramSignal({
+      event,
+      groupedStats: groupStats,
+      template: signalRules.template,
+      namesText,
+      fallbackText: fullMessage,
+    });
+  }
+  return fullMessage;
 }
 
 function duePendingEvents(events) {
@@ -1845,6 +1808,10 @@ async function shouldOpenCompositeTrade(event) {
   event.effectiveCompositeScore = effectiveScore + sentimentBonus(event);
   const groupedStats = groupedProfileStats(event);
   event.groupedProfileStats = groupedStats;
+  const privateRuleCheck = evaluatePrivateSignalRules(event, groupedStats, privateRules);
+  if (!privateRuleCheck.ok && sources.has("private")) {
+    return { ok: false, reason: privateRuleCheck.reasons.join("; "), info };
+  }
   if (!groupedStats.qualifies && groupedStats.observeQualifies) {
     event.alertOnly = true;
     event.observationReason = observeRequireExternalConfirm

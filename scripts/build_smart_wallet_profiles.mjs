@@ -29,7 +29,10 @@ const recentBuysPath = process.env.SMART_WALLET_RECENT_BUYS_PATH || cfg.defaultR
 const outPath = process.env.SMART_WALLET_PROFILES_PATH || cfg.defaultProfilesPath;
 const metaPath = process.env.SMART_WALLET_META_PATH || cfg.defaultMetaPath;
 const okxChain = process.env.OKX_PROFILE_CHAIN || cfg.okxChain;
-const okxTimeFrameDays = String(process.env.OKX_PROFILE_TIME_FRAME_DAYS || "3");
+const TIME_FRAME_DAYS = { "1": 1, "2": 3, "3": 7, "4": 30, "5": 90 };
+const rawTimeFrame = String(process.env.OKX_PROFILE_TIME_FRAME || process.env.OKX_PROFILE_TIME_FRAME_DAYS || "4");
+const okxTimeFrameCode = TIME_FRAME_DAYS[rawTimeFrame] ? rawTimeFrame : Number(rawTimeFrame) >= 60 ? "5" : Number(rawTimeFrame) >= 20 ? "4" : "3";
+const okxTimeFrameDays = TIME_FRAME_DAYS[okxTimeFrameCode];
 const okxEnabled = process.env.OKX_PROFILE_ENABLED !== "0";
 const okxHistoryEnabled = process.env.OKX_PROFILE_HISTORY_ENABLED !== "0";
 const okxRecentPnlEnabled = process.env.OKX_PROFILE_RECENT_PNL_ENABLED !== "0";
@@ -86,7 +89,7 @@ function buildOkxSnapshot(wallet) {
     "market", "portfolio-overview",
     "--address", wallet,
     "--chain", okxChain,
-    "--time-frame", okxTimeFrameDays,
+    "--time-frame", okxTimeFrameCode,
   ]);
   if (!overview.ok) {
     snapshot.okxError = overview.error || "portfolio-overview failed";
@@ -109,7 +112,7 @@ function buildOkxSnapshot(wallet) {
 
   if (okxHistoryEnabled) {
     const end = Date.now();
-    const begin = end - Number(okxTimeFrameDays) * dayMs;
+    const begin = end - okxTimeFrameDays * dayMs;
     const history = runOkxData([
       "market", "portfolio-dex-history",
       "--address", wallet,
@@ -245,6 +248,7 @@ function buildProfiles() {
       buyCount,
       sellCount,
       buyRatioPct: pct(buyCount, Math.max(1, buyCount + sellCount)),
+      avgBuyValueUsd: finite(okxOverview?.avgBuyValueUsd),
       uniqueTokens,
       repeatBuyTokens,
       avgBuysPerToken: uniqueTokens ? buys.length / uniqueTokens : 0,

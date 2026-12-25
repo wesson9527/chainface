@@ -153,6 +153,29 @@ async function tgSend(text) {
 
 function buildText(report) {
   const name = report.walletName || "未命名地址";
+  const address = report.walletAddress || "";
+  const sp = report.socialPortrait;
+
+  if (sp && sp.title) {
+    const bestLines = Array.isArray(sp.topPerformances) && sp.topPerformances.length
+      ? sp.topPerformances.map((item) => `• ${escapeHtml(item.label)}`)
+      : ["• 近期暂无突出盈利战绩"];
+    return [
+      `🎭 <b>钱包社交画像｜${escapeHtml(sp.title)}（${escapeHtml(sp.score)}/100分）</b>`,
+      `🏷️ <b>${escapeHtml(name)}</b> ｜ <code>${escapeHtml(shortAddress(address))}</code>`,
+      `<code>${escapeHtml(address)}</code>`,
+      `⏱️ <b>周期与足迹</b>：${escapeHtml(sp.timeFrameLabel)} ｜ ${escapeHtml(sp.lastActiveText)}活跃 ｜ ${escapeHtml(sp.crossChainSummary)}`,
+      "",
+      `🗣️ <b>性格素描</b>：${escapeHtml(sp.personality)}`,
+      `🎯 <b>交易习惯</b>：${escapeHtml(sp.tradingHabits)}`,
+      "",
+      "🏆 <b>近期最佳表现</b>",
+      ...bestLines,
+      "",
+      `🧭 <b>观察策略</b>：${escapeHtml(sp.observationStrategy)}`,
+    ].join("\n");
+  }
+
   const m = report.metrics || {};
   const wins = Array.isArray(report.topWins) ? report.topWins.slice(0, 2) : [];
   const address = report.walletAddress || "";

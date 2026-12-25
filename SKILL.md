@@ -1,6 +1,6 @@
 ---
 name: money-money-come
-description: Use this skill when the user wants to analyze BSC or Solana smart-money addresses, generate Wallet Persona chain-behavior profiles, classify wallets by identity/persona/PnL/trading style, build safe signal pools, or run ETH meme signal monitoring that merges OKX Signal, hot-token volume, private watch-wallet buys, signal grading, lifecycle awareness, risk scoring, wallet clusters, and Telegram alerts. Default to analysis and alerts only; do not enable trading execution unless the user explicitly asks and separate safety checks are in place.
+description: Use this skill when the user wants an AI-assisted smart-money wallet copilot for BSC, Solana, or ETH: (1) analyze any smart-money address for PnL, habits, copyability, and concise quality reports; (2) group wallets, configure natural-language rules and customizable Telegram signal templates for co-buy alerts; (3) rank, prune, rotate, and export curated active/profitable wallet pools; and (4) run signal quality replay (T+5m/30m/4h + delayed-entry copyability) and Group A-B backtesting. Default to analysis, backtesting, and alerts only; do not execute live trades unless explicitly requested.
 ---
 
 # Money Money Come
@@ -53,8 +53,11 @@ Its strongest product direction is address understanding: turn a raw wallet into
 
 - Wallet importer: `scripts/import_smart_wallets.mjs`
 - Wallet profile builder: `scripts/build_smart_wallet_profiles.mjs`
-- Single wallet report: `scripts/report_smart_wallet.mjs`
+- Single wallet report (full JSON or `--compact` mobile card): `scripts/report_smart_wallet.mjs`
 - Group report and safe signal pool: `scripts/report_smart_wallet_groups.mjs`
+- Pool optimizer, pruner & rotation advisor: `scripts/optimize_wallet_pool.mjs`
+- Natural-language rule & TG template translator: `scripts/nl_to_signal_rules.mjs`
+- Signal quality replay & Group A-B backtester: `scripts/replay_signal_journal.mjs`
 - Shared helpers and rules: `scripts/lib_smart_wallets.mjs`
 - Existing monitor pipeline: `scripts/monitor_bsc_signals.mjs`
 - ETH meme radar: `scripts/monitor_eth_meme_radar.mjs`
@@ -91,20 +94,10 @@ Agentic Wallet is the wallet execution layer for login, signing, transfers, and 
 Use:
 
 ```bash
-npm run import-wallets -- <json-file>
+npm run import-wallets -- <json-csv-or-txt-file>
 ```
 
-Input format should be a smart-money wallet list:
-
-```json
-[
-  {
-    "address": "0x...",
-    "name": "optional",
-    "emoji": ""
-  }
-]
-```
+Supports `.json`, `.csv` (with optional `name,emoji` columns), and `.txt` / raw address lists, returning exact counts for newly added, duplicates removed, and invalid formats.
 
 Important:
 
@@ -133,27 +126,32 @@ OKX_PROFILE_TIME_FRAME_DAYS=3
 
 This skill should prefer `3` as the default lookback window because some addresses may return OKX `timeFrame param error` on wider windows.
 
-### 3. Generate grouped output
+### 3. Generate grouped output (3D Signal Groups: Win Rate × Habit × Position Size)
 
 ```bash
 npm run wallet-groups
+node scripts/report_smart_wallet_groups.mjs --profiles config/server-core-profiles.json
 ```
 
-This writes:
+This writes `data/smart_wallet_groups_<chain>.json` (`signalGroups3D`, `excludedWallets`, `signalPool`, `safeSignalPool`, `excludedSignalPool`).
 
-- `data/smart_wallet_groups_bsc.json`
+Active wallets are automatically separated from stale/noisy/bot addresses and grouped by **胜率 × 交易习惯 × 仓位体量** into actionable **【信号组】**:
 
-Focus on:
-
-- `signalPool`
-- `safeSignalPool`
-- `excludedSignalPool`
+- `大中仓 · 稳健主力确认组`: high win rate (`>=45%`), solid PnL, medium/large bets (`>=$150`). Suitable as primary confirmation for copy-trading.
+- `中大仓 · 信仰加仓波段组`: repeated conviction buys (`repeatBuyTokens >= 2`). Suitable for tracking second-leg reload signals.
+- `早鸟 · 低市值打新狙击组`: early low-MC snipers with positive PnL and `>=30%` win rate. Suitable for fast early discovery with strict MC/liquidity caps.
+- `小仓高频 · 赔率扫链组`: low win rate (`<30%`) but positive PnL or small frequent bets (`<$150`). Suitable for narrative radar only, not blind 1:1 copy-trading.
+- `观察验证 · 混合潜力组`: remaining active positive wallets pending backtest promotion.
 
 ### 4. Generate single wallet report
 
 ```bash
 npm run wallet-report -- <wallet-address>
+npm run wallet-report -- <wallet-address> --social
+npm run wallet-report -- <wallet-address> --days 90 --social
 ```
+
+Time frames follow OKX `portfolio-overview` (`1=1D, 2=3D, 3=7D, 4=1M, 5=3M`); `report_smart_wallet.mjs` now defaults to `4` (1M / 30 days) and probes `bsc`/`ethereum`/`base` footprint automatically for EVM addresses. Use `--social` (or `--compact`) for a vivid social-portrait card (archetype, multi-chain & long-cycle stats, betting habits, top hit, and how to use this wallet).
 
 Use this when the user asks:
 
@@ -161,22 +159,44 @@ Use this when the user asks:
 - “看下这个钱包收益”
 - “判断这个地址值不值得跟”
 
-### 5. Export curated wallets
+### 5. Optimize, rank, prune, and export curated wallets
 
 ```bash
+npm run optimize:pool
+npm run sol:optimize-pool
 npm run export-curated
 ```
 
-This exports:
+`optimize:pool` combines `walletValueScore`, `trustScore`, `copyability`, recency, and (when available) `data/signal_replay_report.json` drag scores to output:
 
-- `data/curated_smart_wallets_bsc.json`
-- `data/curated_smart_wallets_bsc.txt`
+- `keepCore` / `promoteToCore` / `demoteToObserve` / `pruneAddresses`
+- `data/wallet_pool_optimization_report.json`
+- updated `data/curated_smart_wallets_<chain>.json` and `.txt`
 
-Use this when the user wants:
+### 6. Natural-language signal rules & custom Telegram templates
 
-- a cleaned wallet list
-- recent active / stable / higher-quality addresses
-- low-noise wallets for later monitoring
+When the user describes alert rules or Telegram card formatting in plain Chinese, translate them into validated `config/signal-rules.json`:
+
+```bash
+npm run rules:nl -- --prompt "只看盈利组和百倍组里至少3个聪明钱在2分钟内同买，市值50万以下，卖出率低于45%，推送模板只要币名、合约、市值、人数、一句话总结" --apply
+```
+
+The `template` block inside `config/signal-rules.json` controls customizable Telegram card title and fields (`token`, `contract`, `group`, `wallets`, `marketCapUsd`, `liquidityUsd`, `soldRatioPercent`, `holders`, `remark`).
+
+### 7. Signal quality replay & Group A-B backtesting
+
+```bash
+npm run replay:signals -- --compare-by signalGroup
+npm run replay:signals -- --enrich --compare-by sourceCombo
+```
+
+Reads emitted signal journal rows and evaluates:
+
+- T+5m / T+30m / T+4h return, peak gain, and max drawdown
+- Delayed-entry copyability (`+15s` / `+1m` / `+3m` return after signal emission)
+- Copyability gates (minimum liquidity depth and trigger-wallet `soldRatioPercent`)
+- Group A vs Group B comparison (`hitRate20Pct`, `hitRate50Pct`, `medianDelayed1mReturnPct`, `avgMaxDrawdownPct`)
+- Per-wallet drag score (`dragScore`) to feed back into `npm run optimize:pool`
 
 ### 6. Telegram alert preparation
 
@@ -372,25 +392,31 @@ If login or profile commands fail, the agent should first diagnose:
 
 When walking the user through setup, read `references/setup-checklist.md`.
 
-## Output Style
+## Output Style & Standardized Social Portrait Card
 
-When reporting results to the user:
+When reporting a single wallet to the user (or formatting Telegram / wallet-app UI cards), always render the standardized **6-part 钱包社交画像卡** generated by `buildWalletSocialCard` in `scripts/lib_smart_wallets.mjs`:
 
-- Lead with the wallet’s persona name, identity, tracking pool, and whether it belongs in the safe signal pool
-- Include the Wallet Decision verdict, grade, trust score, and watch mode when available
-- Keep the explanation concise, lively, and decision-oriented
-- Mention:
-  - persona confidence
-  - human score / bot score when useful
-  - ability radar summary
-  - evidence supporting the persona
-  - wallet value score / tier
-  - realized PnL
-  - win rate
-  - activity / trade cadence
-  - low market cap preference
-  - whether it should be monitored, down-ranked, or removed
-- Do not foreground loss lists in Telegram wallet cards; keep loss/risk details for local JSON or deeper review
+1. **头部身份与 100 分制评分**：江湖称呼 + `(XX/100分)`（不输出枯燥的字母评级做主标题）
+2. **观察周期与跨链足迹**：时间窗口（优先 `近1个月` / `近3个月`）+ 最近活跃时间 + 跨链盈亏（如 `BSC / ETH / BASE`）
+3. **性格素描**（按画像匹配固定口语化模板）：
+   - 赔率流（正收益 + 低胜率）：`典型的打一枪换一炮选手，胜率只有 X% 但赔率很凶，经常能抓到大 alpha；平时多数小单当学费试错，靠一两笔大肉直接把账面拉正。`
+   - 早期金狗流：`嗅觉极尖的早鸟玩家，别人还没反应过来时已经踩进新池子；敢在极低市值出手，不怕早期洗盘。`
+   - 稳健老炮：`不瞎凑热闹的稳健老炮，出手克制、胜率在线，赚了钱懂得落袋，很少把利润坐过山车还回去。`
+   - 信仰加仓哥：`认准一个标的就敢越跌越买、涨了还敢加仓的狠角色；吃大波段很猛，但看错方向时也容易扛成深套。`
+   - 热点追风手：`哪里热闹往哪钻的轮动选手，题材嗅觉快、切盘极勤，但有时为了追热度频繁换车。`
+   - 脚本流水线：`日均 X 笔的机械节奏，进出更像自动化脚本或套利路由，没有情绪也没有叙事信仰。`
+   - 情绪后排号：`容易被暴涨 K 线和情绪带节奏，常在热点中后段冲进去接力，遇到回撤容易连续止损。`
+   - 沉睡旧地址：`已经超过 X 天没怎么动静，大概率已经换了新小号，当前数据不代表近期手感。`
+4. **交易习惯**：按仓位体量 × 交易节奏 × 市值偏好 × 加仓习惯拼接固定标签（例如：`小仓高频试错 · 打新究极选手 · 单手均值 $68 · 专盯早期低市值新盘 · 多为单次出手不恋战`）
+5. **近期最佳表现（Top 1 / 2 / 3）**：固定展示前 3 笔代表盈利标的（`1. 代币（+$金额 / +涨幅%）`）
+6. **观察策略**（按画像匹配固定实用策略）：
+   - 赔率流 / 热点流：`适合看它在扫什么叙事：放进题材侦察组盯早期动向；千万别无脑 1:1 跟买。`
+   - 早期金狗流：`适合做早期发现源：同组 2 个以上同类地址同时买入时优先看盘面。`
+   - 稳健老炮：`适合做主力确认源：热门题材起势后看它进不进场。`
+   - 信仰加仓哥：`适合盯二次加仓信号：第一笔先放观察，二次加仓时重点跟进并紧盯初次减仓。`
+   - 脚本 / 后排 / 沉睡：`只做噪音过滤背景` / `适合做反向情绪温度计` / `先留档不触发推送，等重新活跃或追踪新关联号`。
+
+- Keep loss/risk details in JSON or secondary review rather than cluttering the primary social card.
 
 ## Wallet Persona Rules
 

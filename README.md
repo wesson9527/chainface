@@ -379,8 +379,11 @@ BSC：
 npm run import-wallets -- examples/smart_wallets_input.example.json
 OKX_PROFILE_TIME_FRAME_DAYS=3 npm run profiles
 npm run wallet-groups
+npm run optimize:pool
 npm run export-curated
-npm run wallet-report -- 0x...
+npm run wallet-report -- 0x... --compact
+npm run rules:nl -- --prompt "盈利组至少3个聪明钱2分钟内同买，市值50万以下，卖出率低于45%" --apply
+npm run replay:signals -- --compare-by signalGroup
 ```
 
 Solana：

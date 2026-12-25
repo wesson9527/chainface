@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { walletPersona, walletValueScore, walletTier, classifyWallet } from "./lib_smart_wallets.mjs";
+import { walletPersona, walletValueScore, walletTier, classifyWallet, buildWalletSocialCard } from "./lib_smart_wallets.mjs";
 
 function personaFor(metrics) {
   const cls = classifyWallet(metrics);
@@ -116,6 +116,52 @@ const thin = personaFor({
 assert.ok(["C", "D"].includes(thin.decision.grade));
 assert.ok(thin.decision.risks.some((risk) => risk.includes("样本")));
 
+const oddsMetrics = {
+  walletAddress: "0x3f4fa89ca626c36040f26dd33acb21e6ed4f5484",
+  chainLabel: "BNB Chain",
+  tradeCount: 161,
+  buyCount: 85,
+  sellCount: 76,
+  buyRatioPct: 52.8,
+  avgBuyValueUsd: 68,
+  uniqueTokens: 59,
+  repeatBuyTokens: 0,
+  medianEntryMarketCapUsd: 45_300,
+  latestTradeAgeHours: 0.35,
+  avgBuysPerToken: 1.4,
+  avgRealizedPnlUsd: 60,
+  totalRealizedPnlUsd: 1_031,
+  winRatePct: 15.4,
+  avgTradesPerDay: 5.4,
+  profitableTokenCount: 6,
+  losingTokenCount: 23,
+  lowMcBuyPct: 98.7,
+  recentActiveDays: 30,
+};
+const oddsPersona = personaFor(oddsMetrics);
+const oddsCard = buildWalletSocialCard({
+  metrics: { ...oddsMetrics, walletValueScore: walletValueScore(oddsMetrics) },
+  persona: oddsPersona,
+  topWins: [
+    { tokenSymbol: "ALM", pnlUsd: 1127, totalPnlPercent: 40 },
+    { tokenSymbol: "shortguy", pnlUsd: 114, totalPnlPercent: 17 },
+    { tokenSymbol: "🛡️", pnlUsd: 31, totalPnlPercent: 420 },
+  ],
+  tfLabel: "近3个月",
+  chainFootprint: [
+    { chain: "bsc", buyCount: 85, sellCount: 76, realizedPnlUsd: 1031 },
+    { chain: "ethereum", buyCount: 2, sellCount: 8, realizedPnlUsd: 756 },
+    { chain: "base", buyCount: 25, sellCount: 13, realizedPnlUsd: 89 },
+  ],
+});
+assert.equal(oddsCard.archetypeKey, "odds_sniper");
+assert.equal(oddsCard.title, "多链撒网赔率手");
+assert.ok(oddsCard.score >= 50 && oddsCard.score <= 100);
+assert.ok(oddsCard.personality.includes("打一枪换一炮"));
+assert.ok(oddsCard.tradingHabits.includes("小仓高频试错"));
+assert.equal(oddsCard.topPerformances.length, 3);
+assert.ok(oddsCard.observationStrategy.includes("扫什么叙事"));
+
 console.log(JSON.stringify({
   ok: true,
   personas: [
@@ -124,4 +170,5 @@ console.log(JSON.stringify({
     { code: steady.personaCode, name: steady.personaName, identity: steady.identity },
     { code: thin.personaCode, name: thin.personaName, identity: thin.identity },
   ],
+  socialCardPreview: oddsCard.text,
 }, null, 2));

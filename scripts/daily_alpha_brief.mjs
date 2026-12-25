@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const journalPath = process.env.ETH_SIGNAL_JOURNAL_PATH || "data/eth_meme_signal_journal.ndjson";
+const replayReportPath = process.env.SIGNAL_REPLAY_OUT || "data/signal_replay_report.json";
 const outPath = process.env.ALPHA_BRIEF_OUT || "data/daily_alpha_brief.md";
 const lookbackHours = envNumber("ALPHA_BRIEF_LOOKBACK_HOURS", 24);
 const previousHours = envNumber("ALPHA_BRIEF_PREVIOUS_HOURS", 24);
@@ -233,9 +234,7 @@ function renderBrief({ now, currentRows, previousRows }) {
     "",
     `## 昨日信号表现`,
     "",
-    performanceRows.length
-      ? "- 已发现后验表现字段，后续可按 15m / 1h / 6h 统计命中率。"
-      : `- 暂无价格回放数据。昨日窗口内记录 ${previousTokens.length} 个 token、${previousRows.length} 条信号；当前只能统计信号结构，不能判断命中率。`,
+    ...renderReplaySection(previousRows, previousTokens),
     "",
     `## 哪些规则最近可能失效`,
     "",
@@ -249,6 +248,35 @@ function renderBrief({ now, currentRows, previousRows }) {
     "- 下一步最该补的是 15m / 1h / 6h 价格回放，否则日报只能做结构复盘，不能做真实胜率评估。",
   ];
   return `${lines.join("\n")}\n`;
+}
+
+function loadJsonOptional(filePath) {
+  try {
+    return JSON.parse(fs.readFileSync(filePath, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+function renderReplaySection(previousRows, previousTokens) {
+  const replay = loadJsonOptional(replayReportPath);
+  const performanceRows = previousRows.filter((row) => row.performance || row.replay);
+  if (replay && Array.isArray(replay.abComparison) && replay.abComparison.length) {
+    const lines = [
+      `- 有效可跟单信号：${replay.copyableSignals}/${replay.totalSignals}（已剔除流动性不足/已出货假信号）`,
+    ];
+    for (const grp of replay.abComparison.slice(0, 4)) {
+      lines.push(`- [${grp.group}] +20%命中率 ${grp.hitRate20Pct}% ｜ 晚1分钟中位收益 ${grp.medianDelayed1mReturnPct}% ｜ 平均最大回撤 ${grp.avgMaxDrawdownPct}%`);
+    }
+    if (Array.isArray(replay.recommendations) && replay.recommendations.length) {
+      lines.push(...replay.recommendations.slice(0, 2).map((r) => `- ${r}`));
+    }
+    return lines;
+  }
+  if (performanceRows.length) {
+    return ["- 已记录后验表现字段，可运行 `npm run replay:signals` 生成完整 A-B 组回放与延迟跟单统计。"];
+  }
+  return [`- 暂无价格回放数据。昨日窗口内记录 ${previousTokens.length} 个 token、${previousRows.length} 条信号；可运行 \`npm run replay:signals -- --enrich\` 补全。`];
 }
 
 function htmlFromMarkdown(text) {

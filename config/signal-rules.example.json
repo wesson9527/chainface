@@ -5,6 +5,40 @@
     "windowMs": 120000,
     "sameGroupRequired": true,
     "crossGroupObserve": true,
+    "targetGroups": [],
+    "maxMarketCapUsd": 0,
+    "minLiquidityUsd": 0,
+    "maxSoldRatioPercent": 70,
+    "groupRules": {
+      "steady_main_confirm": {
+        "minWallets": 2,
+        "windowMs": 300000,
+        "maxMarketCapUsd": 2000000,
+        "minLiquidityUsd": 30000,
+        "maxSoldRatioPercent": 60
+      },
+      "early_sniper_scout": {
+        "minWallets": 2,
+        "windowMs": 120000,
+        "maxMarketCapUsd": 500000,
+        "minLiquidityUsd": 15000,
+        "maxSoldRatioPercent": 50
+      },
+      "conviction_swing": {
+        "minWallets": 3,
+        "windowMs": 900000,
+        "maxMarketCapUsd": 3000000,
+        "minLiquidityUsd": 30000,
+        "maxSoldRatioPercent": 60
+      },
+      "small_odds_radar": {
+        "minWallets": 4,
+        "windowMs": 180000,
+        "maxMarketCapUsd": 300000,
+        "minLiquidityUsd": 10000,
+        "maxSoldRatioPercent": 45
+      }
+    },
     "observe": {
       "enabled": true,
       "minWallets": 2,
@@ -12,6 +46,20 @@
       "sameGroupRequired": true,
       "requireExternalConfirm": false
     }
+  },
+  "template": {
+    "title": "聪明钱分组共振提醒",
+    "compact": true,
+    "fields": [
+      "token",
+      "contract",
+      "group",
+      "wallets",
+      "marketCapUsd",
+      "liquidityUsd",
+      "soldRatioPercent",
+      "remark"
+    ]
   },
   "okxOfficial": {
     "enabled": true,

@@ -839,8 +839,384 @@ function formatUsd(value) {
 
 function formatAge(hours) {
   const n = finite(hours, 9999);
-  if (n < 1) return `${Math.round(n * 60)} 分钟前`;
+  if (n < 1) return `${Math.max(1, Math.round(n * 60))} 分钟前`;
   if (n < 24) return `${n.toFixed(1)} 小时前`;
   if (n < 24 * 30) return `${(n / 24).toFixed(1)} 天前`;
   return "超过 30 天前";
+}
+
+function formatCompactSignedUsd(value) {
+  const n = finite(value);
+  const abs = Math.abs(n);
+  const sign = n < 0 ? "-" : n > 0 ? "+" : "";
+  if (abs >= 1_000_000) return `${sign}$${(abs / 1_000_000).toFixed(2)}M`;
+  if (abs >= 1_000) return `${sign}$${(abs / 1_000).toFixed(1)}K`;
+  return `${sign}$${abs.toFixed(0)}`;
+}
+
+function shortWalletAddr(address) {
+  const text = String(address || "");
+  if (text.length <= 14) return text || "unknown";
+  return `${text.slice(0, 6)}...${text.slice(-4)}`;
+}
+
+function resolveSocialArchetype({ metrics, persona, chainFootprint }) {
+  const pnl = finite(metrics.totalRealizedPnlUsd);
+  const winRate = finite(metrics.winRatePct);
+  const latestAgeHours = finite(metrics.latestTradeAgeHours, 9999);
+  const botScore = finite(persona.botScore);
+  const activeChains = (chainFootprint || []).filter((c) => finite(c.buyCount) > 0 || finite(c.sellCount) > 0);
+  const isMultiChain = activeChains.length >= 2;
+  const code = String(persona.personaCode || "balanced_observer");
+
+  if (code === "sleeping_wallet" || latestAgeHours > 24 * 14) return { key: "sleeping_wallet", title: "退隐江湖旧地址" };
+  if (code === "route_bot" || botScore >= 70) return { key: "route_bot", title: "链上无情流水线" };
+  if (pnl > 0 && winRate > 0 && winRate < 28) {
+    return { key: "odds_sniper", title: isMultiChain ? "多链撒网赔率手" : "打一枪换一炮赔率手" };
+  }
+  if (code === "early_narrative_hunter") return { key: "early_narrative_hunter", title: "内盘早鸟嗅觉手" };
+  if (code === "steady_profit_operator") return { key: "steady_profit_operator", title: "稳准狠盘手" };
+  if (code === "conviction_reloader") return { key: "conviction_reloader", title: "头铁信仰加仓哥" };
+  if (code === "hot_rotation_trader") return { key: "hot_rotation_trader", title: "热点追风切换手" };
+  if (code === "late_fomo_chaser" || (pnl < 0 && winRate > 0 && winRate < 35)) {
+    return { key: "late_fomo_chaser", title: "情绪后排冲锋号" };
+  }
+  return { key: "balanced_observer", title: "均衡试水玩家" };
+}
+
+function buildPersonalitySketch(archetypeKey, { metrics, tfLabel, totalCrossChainPnl }) {
+  const pnlText = formatCompactSignedUsd(totalCrossChainPnl ?? metrics.totalRealizedPnlUsd);
+  const winRate = finite(metrics.winRatePct).toFixed(1);
+  const avgTrades = finite(metrics.avgTradesPerDay).toFixed(1);
+  const staleDays = Math.max(15, Math.round(finite(metrics.latestTradeAgeHours, 360) / 24));
+
+  return {
+    odds_sniper: `典型的打一枪换一炮选手，胜率只有 ${winRate}% 但赔率很凶，经常能抓到大 alpha；平时多数小单当学费试错，靠一两笔大肉直接把账面拉正（${tfLabel} ${pnlText}）。`,
+    early_narrative_hunter: `嗅觉极尖的早鸟玩家，别人还没反应过来时已经踩进新池子；敢在极低市值出手，不怕早期洗盘，${tfLabel}落袋 ${pnlText}。`,
+    steady_profit_operator: `不瞎凑热闹的稳健老炮，出手克制、胜率在线（${winRate}%），赚了钱懂得落袋，很少把利润坐过山车还回去（${tfLabel} ${pnlText}）。`,
+    conviction_reloader: `认准一个标的就敢越跌越买、涨了还敢加仓的狠角色；吃大波段很猛，但看错方向时也容易扛成深套。`,
+    hot_rotation_trader: `哪里热闹往哪钻的轮动选手，题材嗅觉快、切盘极勤，但有时为了追热度频繁换车，把一部分利润磨在了试错成本里。`,
+    route_bot: `日均 ${avgTrades} 笔的机械节奏，进出更像自动化脚本或套利路由，没有情绪也没有叙事信仰，纯粹跑量和吃价差。`,
+    late_fomo_chaser: `容易被暴涨 K 线和情绪带节奏，常在热点中后段冲进去接力，胜率只有 ${winRate}%，遇到回撤时容易连续止损。`,
+    sleeping_wallet: `曾经在链上活跃过，但已经超过 ${staleDays} 天没怎么动静，大概率已经换了新小号，当前历史战绩不代表近期手感。`,
+    balanced_observer: `仓位和节奏都比较克制，还在持续积累样本中，暂时没有明显偏科特征（${tfLabel} ${pnlText}）。`,
+  }[archetypeKey];
+}
+
+function buildTradingHabits(metrics) {
+  const avgBuy = finite(metrics.avgBuyValueUsd);
+  const avgTrades = finite(metrics.avgTradesPerDay);
+  const lowMc = finite(metrics.lowMcBuyPct);
+  const medianMc = finite(metrics.medianEntryMarketCapUsd);
+  const repeatBuys = finite(metrics.repeatBuyTokens);
+
+  const sizeTag = avgBuy <= 0 ? "仓位大小待定"
+    : avgBuy < 100 ? "小仓高频试错"
+    : avgBuy < 500 ? "轻量灵活仓位"
+    : avgBuy < 2_500 ? "中等主力仓位"
+    : "重仓狙击手";
+  const tempoTag = avgTrades >= 4 ? "打新究极选手"
+    : avgTrades >= 1.5 ? "活跃轮动节奏"
+    : "低频蹲守型";
+  const mcTag = lowMc >= 75 || (medianMc > 0 && medianMc <= 100_000) ? "专盯早期低市值新盘"
+    : medianMc > 1_000_000 ? "偏爱百万以上大池波段"
+    : "早中段池子通吃";
+  const reloadTag = repeatBuys >= 2 ? "爱分批信仰加仓" : "多为单次出手不恋战";
+
+  const parts = [sizeTag, tempoTag];
+  if (avgBuy > 0) parts.push(`单手均值 $${Math.round(avgBuy)}`);
+  parts.push(mcTag, reloadTag);
+  return parts.join(" · ");
+}
+
+function buildObservationStrategy(archetypeKey, persona) {
+  return {
+    odds_sniper: "适合看它在扫什么叙事：放进题材侦察组盯早期动向；千万别无脑 1:1 跟买，普通人扛不住前面那一串小止损。",
+    early_narrative_hunter: "适合做早期发现源：同组有 2 个以上同类地址同时买入时优先看盘面，别等涨几倍后才后排追高。",
+    steady_profit_operator: "适合做主力确认源：热门题材起势后看它进不进场，它动手往往说明行情还有二段空间。",
+    conviction_reloader: "适合盯二次加仓信号：第一笔先放进观察，等它隔段时间再次加仓时重点跟进，同时紧盯它第一次减仓动作。",
+    hot_rotation_trader: "适合看它在扫什么叙事：当市场资金风向标用，用来捕捉板块轮动方向，不适合单独作为重仓跟单依据。",
+    route_bot: "只做噪音过滤背景：不要放进跟单池，如果同类地址扎堆出现，反而要警惕脚本对倒风险。",
+    late_fomo_chaser: "适合做反向情绪温度计：当它开始追高买入时，说明题材多半进入后半程，持仓者可考虑分批落袋。",
+    sleeping_wallet: "先留档不触发推送：等重新出现连续买入后再复查激活，顺便追踪是否已转移到关联新地址。",
+    balanced_observer: `继续观察样本：${persona?.decision?.watchModeLabel || "先放观察组，等同组共振确认"}。`,
+  }[archetypeKey];
+}
+
+/**
+ * Build a standardized 6-dimension Wallet Social Portrait Card shared across CLI, JSON, and Telegram.
+ */
+export function buildWalletSocialCard({ metrics, persona, topWins = [], tfLabel = "近3个月", chainFootprint = [], nickname = "" }) {
+  const valueScore = finite(metrics.walletValueScore ?? walletValueScore(metrics));
+  const trustScore = finite(persona?.decision?.trustScore, valueScore);
+  const copyability = finite(persona?.ability?.copyability, 50);
+  const probedChains = Array.isArray(chainFootprint) ? chainFootprint : [];
+  const okChains = probedChains.filter((c) => c.ok !== false);
+  const failedChains = probedChains.filter((c) => c.ok === false);
+  const activeChains = okChains.filter((c) => finite(c.buyCount) > 0 || finite(c.sellCount) > 0);
+  const crossChainPnl = activeChains.length
+    ? activeChains.reduce((sum, c) => sum + finite(c.realizedPnlUsd), 0)
+    : finite(metrics.totalRealizedPnlUsd);
+
+  // 100-point social portrait score blending reliability, trust, profitability, and copyability
+  const multiChainBonus = activeChains.length >= 2 && crossChainPnl > 0 ? 6 : 0;
+  const pnlBonus = crossChainPnl >= 10_000 ? 10 : crossChainPnl >= 1_000 ? 6 : crossChainPnl > 0 ? 3 : -6;
+  const socialScore = clampScore(trustScore * 0.45 + valueScore * 0.35 + copyability * 0.15 + multiChainBonus + pnlBonus);
+
+  const archetype = resolveSocialArchetype({ metrics, persona, chainFootprint: okChains });
+  const personality = buildPersonalitySketch(archetype.key, {
+    metrics,
+    tfLabel,
+    totalCrossChainPnl: crossChainPnl,
+  });
+  const tradingHabits = buildTradingHabits(metrics);
+  const bestPerformances = (topWins || []).slice(0, 3).map((row, idx) => ({
+    rank: idx + 1,
+    symbol: row.tokenSymbol || "UNKNOWN",
+    token: row.token || "",
+    pnlUsd: finite(row.pnlUsd),
+    totalPnlPercent: finite(row.totalPnlPercent),
+    label: `${idx + 1}. ${row.tokenSymbol || "UNKNOWN"}（${formatCompactSignedUsd(row.pnlUsd)} / ${finite(row.totalPnlPercent) >= 0 ? "+" : ""}${finite(row.totalPnlPercent).toFixed(0)}%）`,
+  }));
+  const observationStrategy = buildObservationStrategy(archetype.key, persona);
+
+  const crossChainSummary = activeChains.length >= 2
+    ? `跨链（${activeChains.map((c) => `${c.chain.toUpperCase()} ${formatCompactSignedUsd(c.realizedPnlUsd)}`).join(" / ")}${failedChains.length ? `；${failedChains.map((c) => c.chain.toUpperCase()).join("/")}查询失败` : ""}）`
+    : `${metrics.chainLabel || "链上"}专注${failedChains.length ? `（${failedChains.map((c) => c.chain.toUpperCase()).join("/")}查询失败）` : ""}`;
+
+  // Credibility metadata
+  const effectiveSampleCount = finite(metrics.tradeCount || (finite(metrics.buyCount) + finite(metrics.sellCount)));
+  const totalProbed = probedChains.length || 1;
+  const coveredCount = probedChains.length ? okChains.length : (metrics.okxAvailable === false ? 0 : 1);
+  const coverageText = `${coveredCount}/${totalProbed} 条链`;
+  const credibilityLevel = coveredCount === totalProbed && effectiveSampleCount >= 30 ? "高"
+    : coveredCount >= 1 && effectiveSampleCount >= 10 ? "中"
+    : "低";
+  const updatedAtText = metrics.updatedAtText || "刚刚更新";
+  const displayNickname = String(nickname || metrics.walletName || "").trim();
+  const titleWithNick = displayNickname ? `${displayNickname}｜${archetype.title}` : archetype.title;
+
+  const bestLines = bestPerformances.length
+    ? bestPerformances.map((item) => item.label)
+    : ["1. 近期暂无突出盈利战绩"];
+
+  const text = [
+    `🎭 钱包社交画像｜${titleWithNick}（${socialScore}/100分）`,
+    `📍 ${shortWalletAddr(metrics.walletAddress)} ｜ ${tfLabel} ｜ ${formatAge(metrics.latestTradeAgeHours)}活跃 ｜ ${crossChainSummary}`,
+    `🛡️ 画像可信度：${credibilityLevel} ｜ 有效交易样本：${effectiveSampleCount} 笔 ｜ 数据覆盖：${coverageText} ｜ 更新：${updatedAtText}`,
+    "",
+    `🗣️ 性格素描：${personality}`,
+    `🎯 交易习惯：${tradingHabits}`,
+    "🏆 近期最佳表现：",
+    ...bestLines,
+    `🧭 观察策略：${observationStrategy}`,
+  ].join("\n");
+
+  return {
+    version: "social-portrait-v2",
+    archetypeKey: archetype.key,
+    nickname: displayNickname,
+    title: archetype.title,
+    displayTitle: titleWithNick,
+    score: socialScore,
+    credibilityLevel,
+    effectiveSampleCount,
+    chainCoverage: { covered: coveredCount, total: totalProbed, text: coverageText, failedChains: failedChains.map((c) => c.chain) },
+    timeFrameLabel: tfLabel,
+    updatedAtText,
+    lastActiveText: formatAge(metrics.latestTradeAgeHours),
+    crossChainSummary,
+    personality,
+    tradingHabits,
+    topPerformances: bestPerformances,
+    observationStrategy,
+    fields: [
+      "头部身份(含昵称)与100分制评分",
+      "观察周期与跨链足迹",
+      "画像可信度与样本覆盖率",
+      "性格素描",
+      "交易习惯",
+      "近期最佳表现 1/2/3",
+      "观察策略",
+    ],
+    text,
+  };
+}
+
+/**
+ * Deterministic wallet cleaning status classifier separating API failures, zero trades,
+ * thin samples, confirmed dormancy, bots, and noisy losses.
+ */
+export function classifyWalletStatus(row) {
+  const tradeCount = finite(row.tradeCount || (finite(row.buyCount) + finite(row.sellCount)));
+  const latestTradeTime = finite(row.latestTradeTime);
+  const hasKnownAge = latestTradeTime > 0 || (row.latestTradeAgeHours !== undefined && finite(row.latestTradeAgeHours, 9999) < 9000);
+  const latestAgeHours = finite(row.latestTradeAgeHours, 9999);
+  const botScore = finite(row.botScore ?? row.walletPersona?.botScore);
+  const winRate = finite(row.winRatePct);
+  const pnl = finite(row.totalRealizedPnlUsd);
+  const labels = new Set(Array.isArray(row.labels) ? row.labels : []);
+  const manualCurated = Boolean(row.manualCurated || row.safeCandidate);
+  const apiFailed = row.okxAvailable === false || Boolean(row.okxError);
+
+  if (apiFailed && tradeCount === 0 && !manualCurated) {
+    return { status: "data_fetch_failed", active: false, reviewRequired: true, reason: `数据获取失败(${row.okxError || "API请求异常"})，待复查` };
+  }
+  if (tradeCount === 0 && !manualCurated) {
+    return { status: "zero_trades", active: false, reviewRequired: true, reason: "0笔真实交易样本，暂不入池" };
+  }
+  if (hasKnownAge && latestAgeHours > 24 * 14) {
+    return { status: "confirmed_dormant", active: false, reviewRequired: false, reason: `确认休眠(${Math.round(latestAgeHours / 24)}天未活跃)` };
+  }
+  if (!hasKnownAge && tradeCount > 0 && !manualCurated) {
+    return { status: "unknown_trade_time", active: false, reviewRequired: true, reason: "交易时间未知，待复查确认活跃度" };
+  }
+  if (!manualCurated && tradeCount > 0 && tradeCount < 8) {
+    return { status: "thin_sample", active: false, reviewRequired: true, reason: `样本不足(${tradeCount}笔 < 8笔)` };
+  }
+  if (botScore >= 75 || row.personaCode === "route_bot") {
+    return { status: "suspected_bot", active: false, reviewRequired: false, reason: `疑似机器人高频流水(botScore=${botScore})` };
+  }
+  if ((labels.has("high_frequency_rookie") && pnl <= 0) || pnl < -1_000 || (winRate > 0 && winRate < 25 && pnl <= 0)) {
+    return { status: "noisy_loss", active: false, reviewRequired: false, reason: `亏损/低胜率噪音(PnL=$${Math.round(pnl)}, 胜率=${winRate.toFixed(1)}%)` };
+  }
+  return { status: "active_valid", active: true, reviewRequired: false, reason: "" };
+}
+
+/**
+ * Classify a wallet into a 3D Signal Group (Win Rate x Trading Habit x Position Size)
+ * and bind actionable copy-trade / observation rules.
+ */
+export function classifySignalGroup3D(row) {
+  const winRate = finite(row.winRatePct);
+  const pnl = finite(row.totalRealizedPnlUsd);
+  const avgBuy = finite(row.avgBuyValueUsd ?? row.okxOverview?.avgBuyValueUsd);
+  const lowMc = finite(row.lowMcBuyPct);
+  const medianMc = finite(row.medianEntryMarketCapUsd);
+  const avgTrades = finite(row.avgTradesPerDay);
+  const repeatBuys = finite(row.repeatBuyTokens);
+  const botScore = finite(row.botScore ?? row.walletPersona?.botScore);
+
+  // Dimension 1: Win rate tier
+  const winRateTier = winRate >= 50 ? "高胜率(>=50%)"
+    : winRate >= 30 ? "中胜率(30%-50%)"
+    : pnl > 0 ? "赔率型低胜率(<30%正收益)"
+    : "低胜率亏损";
+
+  // Dimension 2: Trading habit
+  const habitStyle = botScore >= 75 ? "疑似脚本高频"
+    : repeatBuys >= 2 ? "信仰分批加仓"
+    : (lowMc >= 75 || (medianMc > 0 && medianMc <= 80_000)) && (avgTrades < 15 || (lowMc >= 90 && medianMc > 0 && medianMc <= 20_000 && avgTrades < 50)) ? "早鸟低市值打新"
+    : avgTrades >= 8 ? "高频扫链试错"
+    : winRate >= 45 && avgTrades < 8 ? "稳健波段择时"
+    : "热点轮动切换";
+
+  // Dimension 3: Position size tier
+  const positionSizeTier = avgBuy <= 0 ? "仓位待标定"
+    : avgBuy < 150 ? "小仓试错(<$150)"
+    : avgBuy < 1_000 ? "中仓灵活($150-$1K)"
+    : "大仓主力(>=$1K)";
+
+  const clean = classifyWalletStatus(row);
+  if (!clean.active) {
+    return {
+      active: false,
+      cleanStatus: clean.status,
+      reviewRequired: clean.reviewRequired,
+      excludeReason: clean.reason,
+      winRateTier,
+      habitStyle,
+      positionSizeTier,
+      groupCode: clean.reviewRequired ? "pending_review" : "excluded_noise",
+      signalGroupName: clean.reviewRequired ? "待复查 · 样本/数据异常" : "已剔除 · 无效/休眠/噪音",
+      followMode: "禁止跟单与正式触发",
+      triggerRule: clean.reviewRequired ? "待补全数据后复审，暂不入池" : "从监控名单剔除，不占信号池名额",
+      positionAdvice: "不跟踪",
+    };
+  }
+
+  // Active 3D signal group routing
+  const isMediumOrLarge = avgBuy >= 150 || (avgBuy <= 0 && pnl >= 10_000);
+  if (winRate >= 45 && pnl >= 3_000 && isMediumOrLarge && avgTrades < 15) {
+    return {
+      active: true,
+      cleanStatus: clean.status,
+      reviewRequired: false,
+      excludeReason: "",
+      winRateTier,
+      habitStyle,
+      positionSizeTier,
+      groupCode: "steady_main_confirm",
+      signalGroupName: "大中仓 · 稳健主力确认组",
+      followMode: "适合直接做主力跟单确认",
+      triggerRule: "同组 >=2 个地址 5 分钟内同买即推强信号，可按标准仓位跟随",
+      positionAdvice: "可作主力确认跟单，设常规止盈止损",
+    };
+  }
+
+  if (repeatBuys >= 2 && pnl >= 0 && isMediumOrLarge) {
+    return {
+      active: true,
+      cleanStatus: clean.status,
+      reviewRequired: false,
+      excludeReason: "",
+      winRateTier,
+      habitStyle,
+      positionSizeTier,
+      groupCode: "conviction_swing",
+      signalGroupName: "中大仓 · 信仰加仓波段组",
+      followMode: "适合盯二次加仓与波段主升浪",
+      triggerRule: "首次买入只做观察；出现第2笔加仓或同组2个同买时跟进二段",
+      positionAdvice: "适合拿中线波段，盯紧首次减仓信号",
+    };
+  }
+
+  if (habitStyle === "早鸟低市值打新" && winRate >= 30 && pnl > 0) {
+    return {
+      active: true,
+      cleanStatus: clean.status,
+      reviewRequired: false,
+      excludeReason: "",
+      winRateTier,
+      habitStyle,
+      positionSizeTier,
+      groupCode: "early_sniper_scout",
+      signalGroupName: "早鸟 · 低市值打新狙击组",
+      followMode: "适合早期发现与轻仓打新",
+      triggerRule: "同组 >=2 个地址 2 分钟内同买触发抢先提醒，严格卡市值上限与流动性",
+      positionAdvice: "轻仓快进快出，晚于信号2分钟不追高",
+    };
+  }
+
+  if ((winRate > 0 && winRate < 30 && pnl > 0) || (avgBuy > 0 && avgBuy < 150)) {
+    return {
+      active: true,
+      cleanStatus: clean.status,
+      reviewRequired: false,
+      excludeReason: "",
+      winRateTier,
+      habitStyle,
+      positionSizeTier,
+      groupCode: "small_odds_radar",
+      signalGroupName: "小仓高频 · 赔率扫链组",
+      followMode: "只看叙事风向，不建议无脑1:1跟买",
+      triggerRule: "单组仅做题材侦察；同组 >=3 个共振或叠加稳健确认组再考虑出手",
+      positionAdvice: "仅作题材热点雷达，严控试错仓位",
+    };
+  }
+
+  return {
+    active: true,
+    cleanStatus: clean.status,
+    reviewRequired: false,
+    excludeReason: "",
+    winRateTier,
+    habitStyle,
+    positionSizeTier,
+    groupCode: "observe_potential",
+    signalGroupName: "观察验证 · 混合潜力组",
+    followMode: "继续观察与跑信号回测",
+    triggerRule: "记录买卖并参与 A-B 组回放，胜率稳定后再晋升主力组",
+    positionAdvice: "先模拟观察，暂不直接重仓跟单",
+  };
 }
