@@ -1,13 +1,14 @@
 ---
 name: money-money-come
-description: Use this skill when the user wants an AI-assisted smart-money wallet copilot for BSC, Solana, or ETH: (1) analyze any smart-money address for PnL, habits, copyability, and concise quality reports; (2) group wallets, configure natural-language rules and customizable Telegram signal templates for co-buy alerts; (3) rank, prune, rotate, and export curated active/profitable wallet pools; and (4) run signal quality replay (T+5m/30m/4h + delayed-entry copyability) and Group A-B backtesting. Default to analysis, backtesting, and alerts only; do not execute live trades unless explicitly requested.
+description: ChainFace（链上地址社交画像）— AI-assisted smart-money wallet copilot for BSC, Solana, and EVM: (1) generate 6-part social portrait cards with 100-point scoring, nicknames, multi-chain coverage, and credibility levels; (2) batch import/clean wallets (JSON/CSV/TXT) and classify into 3D Signal Groups (Win Rate x Trading Habit x Position Size) with per-group exports; (3) enforce 3D group rules and natural-language Telegram templates in real-time signal monitoring; and (4) run honest signal quality replay (observed vs estimated) and pool rotation. Default to analysis, backtesting, and alerts only.
 ---
 
-# Money Money Come
+# ChainFace — 链上地址社交画像（Skill: `money-money-come`）
 
-This skill is for building and operating a BSC / Solana smart-money address intelligence workflow around user-supplied wallet lists. ETH meme signal monitoring is auxiliary; the core product value is wallet analysis, screening, and reusable address judgment.
-
-Its strongest product direction is address understanding: turn a raw wallet into a Wallet Persona with identity, behavior style, evidence, ability radar, and a Wallet Decision with tracking grade, trust score, watch mode, trigger rule, risks, and invalidation conditions. It should behave like a wallet judgment layer, not a raw signal relay.
+ChainFace is an on-chain wallet social-portrait and smart-money signal-group copilot built on OKX OnchainOS. It turns raw wallet lists into three practical workflows:
+1. **查一个人（链上地址社交画像）**: 6-part social portrait card with 100-point score, custom nickname, multi-chain footprint, sample credibility, Top 3 wins, and observation strategy.
+2. **整理一群人（批量清洗与三维信号组）**: batch import (JSON/CSV/TXT), separate API failures / zero trades / thin samples / dormant / bots, and split valid wallets by **胜率 × 交易习惯 × 仓位体量** into actionable signal groups with per-group JSON/TXT/CSV exports.
+3. **盯住一群人（同组共振与诚实回测）**: real-time co-buy monitoring wired to `signalGroup3DCode` and per-group NL rules, plus `observed` vs `estimated` signal replay and pool pruning.
 
 ## Use This Skill For
 

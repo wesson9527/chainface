@@ -2,7 +2,7 @@
   "name": "money-money-come",
   "version": "0.1.0",
   "private": true,
-  "description": "BSC/Solana smart-money profiling plus ETH meme signal grading, lifecycle risk scoring, wallet clusters, and Telegram alerts.",
+  "description": "ChainFace (链上地址社交画像): On-chain wallet social portraits, 3D smart-money signal groups (win rate x habit x position size), natural-language alert rules, and honest signal replay.",
   "scripts": {
     "import-wallets": "node scripts/import_smart_wallets.mjs",
     "profiles": "node scripts/build_smart_wallet_profiles.mjs",

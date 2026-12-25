@@ -1,444 +1,172 @@
-# Money Money Come
+# ChainFace · 链上地址社交画像
 
-> 多链聪明钱地址画像与筛选系统。不是再做一个信号搬运工，而是帮你把一堆钱包地址变成可解释、可评分、可分层、可复盘的个人链上研究库。
+> **把冷冰冰的 `0x...` 和 Solana 地址，拆成看得懂的「人」与用得上的「信号组」。**  
+> 一套面向链上交易员与钱包产品的 AI 辅助聪明钱系统：**查一个人（社交画像） · 整理一群人（清洗与三维分组） · 盯住一群人（同组共振与诚实回测）**。
 
-`Money Money Come` 基于 **OKX OnchainOS** 构建，产品重心已经明确转向：**地址分析、筛选、人设判断**。
+---
 
-信号通知只是辅助输出。真正重要的是：
+## 为什么做 ChainFace
 
-- 这个地址到底像什么类型的链上玩家？
-- 它是真的有发现能力，还是只是高频噪音？
-- 它适合作为发现源、确认源，还是只适合留档？
-- 它什么时候该进核心池，什么时候该降权，什么时候该排除？
+扫链和跟单的人手里从来不缺地址，真正缺的是**地址判断力**：
 
-如果一个 Skill 只能告诉你“某个钱包买了”，那价值很有限。`Money Money Come` 想做的是先把地址看懂，再决定要不要让它影响你的判断。
+- 从群里、榜单、推文收来几百个地址，过一周就变成一堆看不出区别的 `0x...`；
+- 只看近几天或单链 PnL，很容易把“靠一单大肉拉正收益的彩票号”当成稳健聪明钱，或者漏掉它在其他链上的亏损；
+- 把所有聪明钱混进同一个推送群，早鸟打新号、稳健波段号、高频刷单号互相干扰，信号一多最后全部静音。
 
-![Money Money Come Flow](./assets/money-money-come-flow.svg)
+**ChainFace 的核心逻辑是：先读懂人，再分组盯盘，最后用回测淘汰拖后腿的地址。**
 
-## 为什么做这个
+---
 
-很多扫链用户不是没有地址，而是地址越来越多，真正能用的越来越少。
+## 三大核心入口
 
-你可能收藏了很多“聪明钱”：群友给的、榜单看到的、某次暴赚留下来的、自己盯盘记下来的。问题是过几天之后，这些地址就会变成一堆冷冰冰的 `0x...`。
+### ① 查一个人 —— 链上地址社交画像
 
-你很难马上想起来：
-
-- 它当初为什么被收藏？
-- 它是早期发现型，还是后排追涨型？
-- 它历史上到底赚过钱，还是只中了一次？
-- 它最近还活跃吗？
-- 它适合单独观察，还是必须等同组共振？
-- 它是人类交易风格，还是更像脚本流水？
-
-所以这个 Skill 的核心不是“推更多信号”，而是把地址先整理成一套可复盘的判断系统。
-
-## 产品定位
-
-`Money Money Come` 更像你的个人链上地址研究助理。
-
-它不负责替你喊单，也不负责自动交易。它负责把你给它的钱包地址拆开分析，告诉你：这个地址值不值得继续看、应该怎么用、风险在哪里。
-
-| 原始信号工具 | Money Money Come |
-| --- | --- |
-| 看到谁买了什么 | 判断这个地址值不值得信 |
-| 信息很多，噪音也很多 | 先筛地址，再看信号 |
-| 快速提醒 | 长期地址库建设 |
-| 单次信号驱动 | 人设、分层、跟踪策略驱动 |
-| 容易变成 TG 流水 | 只把筛过的结果推给你 |
-
-一句话：**先判断地址，再判断信号。**
-
-## 核心流程
+输入任意钱包地址，自动拉取长周期（默认 30 天，支持 90 天）与 EVM 跨链足迹（BSC / Ethereum / Base，及 Solana 单链），生成一张 **6 维度固定结构社交画像卡**：
 
 ```text
-导入聪明钱地址
-  -> 读取 OKX OnchainOS 链上数据
-  -> 提取收益、胜率、活跃度、入场市值、交易节奏
-  -> 生成 Wallet Persona 钱包人设
-  -> 生成 Wallet Decision 跟踪决策
-  -> 分成核心池、观察池、降权池、排除池
-  -> 只有筛过的地址才参与后续信号提醒
+🎭 钱包社交画像｜wick李｜内盘早鸟嗅觉手（95/100分）
+📍 0x7e8f...76c5 ｜ 近3个月 ｜ 7 分钟前活跃 ｜ 跨链（BSC +$20.9K / ETHEREUM -$1.8K / BASE -$1.6K）
+🛡️ 画像可信度：高 ｜ 有效交易样本：3083 笔 ｜ 数据覆盖：3/3 条链 ｜ 更新：刚刚更新
+
+🗣️ 性格素描：嗅觉极尖的早鸟玩家，别人还没反应过来时已经踩进新池子；敢在极低市值出手，不怕早期洗盘，近3个月落袋 +$17.5K。
+🎯 交易习惯：轻量灵活仓位 · 打新究极选手 · 单手均值 $225 · 专盯早期低市值新盘 · 多为单次出手不恋战
+🏆 近期最佳表现：
+1. 中国人能飞（+$12.0K / +1992%）
+2. 躺赢（+$4.2K / +386%）
+3. SWJ（+$3.0K / +1600%）
+🧭 观察策略：适合做早期发现源：同组有 2 个以上同类地址同时买入时优先看盘面，别等涨几倍后才后排追高。
 ```
 
-![Wallet Persona Decision](./assets/wallet-persona-decision.svg)
+卡片固定包含 6 个模块：
+1. **头部身份与 100 分制评分**：支持自定义昵称 + 9 类行为人格原型（如 `多链撒网赔率手`、`内盘早鸟嗅觉手`、`稳准狠盘手`、`头铁信仰加仓哥` 等）
+2. **观察周期与跨链足迹**：优先长周期视角，单链查询失败时会在覆盖率中显式标注，不静默隐藏
+3. **画像可信度与样本覆盖**：明确给出 `高 / 中 / 低` 可信度、有效样本笔数与链覆盖比例
+4. **性格素描与交易习惯**：按仓位大小、交易频率、入场市值区间、加仓习惯生成可对比的行为标签
+5. **近期最佳表现 Top 3**：直观看到它是靠多笔稳健累积，还是单笔彩票暴击
+6. **观察策略**：直接给出“当发现源 / 当主力确认源 / 只看叙事不盲跟 / 当噪音排除”的用法建议
 
-## 核心功能一：地址画像
-
-输入一个钱包地址，Skill 会生成一份结构化画像。
-
-它不会只给你贴一个好听标签，而是会把标签背后的链上证据列出来：
-
-- 已实现收益
-- 胜率
-- 最近活跃时间
-- 交易样本数量
-- 覆盖 token 数量
-- 低市值买入占比
-- 入场市值中位数
-- 重复买入行为
-- 高频交易风险
-- 代表盈利
-
-命令：
+命令示例：
 
 ```bash
-npm run wallet-report -- 0x...
-npm run sol:wallet-report -- <solana-wallet-address>
+npm run wallet-report -- 0x7e8fb0392542812476d9f2d0d71c01d1fa0776c5 --name "wick李" --days 90 --social
 ```
 
-输出风格类似：
+---
 
-```text
-早期叙事猎人｜早期发现型聪明钱｜核心观察池｜重点跟踪
-叙事敏感、低市值偏好、出手靠前；可同时作为发现源和确认源。
-同人设/同组 2 个钱包 5 分钟内买入可提醒，3 个钱包升强提醒。
-```
+### ② 整理一群人 —— 批量清洗与三维【信号组】
 
-## 核心功能二：Wallet Persona 人设判断
+支持批量导入 **`.json` / `.csv` / `.txt` / 纯地址列表**（自动去重并统计格式无效地址）。清洗引擎通过 `classifyWalletStatus` 将异常地址严格拆开处理：
 
-我希望这个 Skill 最有价值的地方，是把地址变成“能读懂的人”。
+| 清洗类别 | 判定依据 | 去向 |
+|---|---|---|
+| 格式无效 / 重复 | 正则校验失败或重复地址 | 导入时剔除并计数 |
+| 数据获取失败 | API 请求异常或超时 | 进 `pending_review` 待复查（**不**误判为长期休眠） |
+| 0 笔交易 / 样本不足 | 有效交易 `< 8` 笔或交易时间未知 | 进 `pending_review` 待复查 |
+| 确认休眠 | 有明确最后成交时间且 `> 14` 天未动 | 进 `excluded_noise` 剔除 |
+| 疑似机器人 / 亏损噪音 | 高频流水或收益与胜率双弱 | 进 `excluded_noise` 剔除 |
 
-现在支持的人设包括：
+通过清洗的活跃地址，按 **胜率 × 交易习惯 × 仓位体量** 自动分进 5 个【信号组】，并支持每组单独导出 **JSON / TXT / CSV**（默认输出到 `data/groups/`）：
 
-| 人设 | 含义 | 用法 |
-| --- | --- | --- |
-| 早期叙事猎人 | 偏早期、低市值、题材敏感 | 适合作为发现源 |
-| 稳健盈利派 | 收益和胜率更稳定 | 适合作为确认源 |
-| 信仰加仓派 | 会对同一标的反复买入 | 看持续加仓，也要看退出 |
-| 热点切换手 | 高频切换题材，嗅觉快 | 适合观察热点，不适合盲跟 |
-| 链上打点机 | 节奏机械、交易密集 | 多数情况下识别为噪音 |
-| 后排冲锋号 | 胜率偏低，容易追高 | 默认降权或排除 |
-| 沉睡旧钱包 | 长期不活跃 | 只留档，不触发 |
-| 均衡观察员 | 信息还不够极端 | 继续收集样本 |
+| 信号组 (`signalGroup3DCode`) | 典型特征 | 默认用法定位 |
+|---|---|---|
+| `steady_main_confirm`（稳健主力确认组） | 胜率 `>=45%`、正收益、中大仓（`>=$150`） | 适合做主力跟单确认，同组 `>=2` 个 5 分钟内同买推强信号 |
+| `conviction_swing`（信仰加仓波段组） | 存在连续重复加仓（`repeatBuyTokens >= 2`） | 盯二次加仓与二段主升浪 |
+| `early_sniper_scout`（早鸟低市值打新组） | 高比例切入早期低市值、胜率 `>=30%` | 适合早期发现与轻仓快进快出 |
+| `small_odds_radar`（小仓高频赔率扫链组） | 低胜率（`<30%`）正收益赔率流或小仓试错（`<$150`） | 只作题材侦察与风向标，不盲目 1:1 跟单 |
+| `observe_potential`（观察验证潜力组） | 其余有效活跃样本 | **仅参与记录与回测，不计入正式核心信号** |
 
-强标签不会乱写。比如“项目方”“内幕”“机器人”这类判断，除非证据明确，否则只会写成“疑似”或“候选”。
+---
 
-## 核心功能三：Wallet Decision 跟踪决策
+### ③ 盯住一群人 —— 同组共振监控、自然语言规则 & 诚实回测
 
-人设只是第一步，最终要落到怎么用。
+1. **实时监控严格绑定三维分组**
+   - [monitor_bsc_signals.mjs](file:///Users/windows/money-money-come/scripts/monitor_bsc_signals.mjs) 通过 [bsc_signal_logic.mjs](file:///Users/windows/money-money-come/scripts/bsc_signal_logic.mjs) 按 `signalGroup3DCode` 做同组计数。
+   - 支持在 `config/signal-rules.json` 中为不同组单独配置 `minWallets`、`maxMarketCapUsd`、`minLiquidityUsd`、`maxSoldRatioPercent`。
+   - 当安全信号池为空时，**不会**自动回退读取未经筛选的原始地址列表。
 
-`Wallet Decision` 会给每个地址一个 A/B/C/D 判断：
+2. **自然语言配置规则与自定义 TG 模板**
+   - 支持把中文条件直接转成 `config/signal-rules.json`（如“盈利组5个核心地址2分钟内同买，市值50万以下，推送模板只要币名、合约、市值、人数、一句话总结”），实时监控与 Telegram 推送卡片均按生成的规则与 `template` 字段执行。
 
-| 等级 | 结论 | 处理方式 |
-| --- | --- | --- |
-| A | 重点跟踪 | 进入核心观察池，可作为发现源或确认源 |
-| B | 观察验证 | 进入观察池，需要同组或外部确认 |
-| C | 只看题材 | 不单独触发，只做背景参考 |
-| D | 排除留档 | 不参与信号，减少噪音 |
+3. **信号质量回测（T+5m / T+30m / T+4h + 分组 A-B 对照 + 地址池换血）**
+   - [replay_signal_journal.mjs](file:///Users/windows/money-money-come/scripts/replay_signal_journal.mjs) 严格区分 **`observed`（真实固定时间点快照）** 与 **`estimated`（估算插值）**，禁止使用期间最高价（`peakPrice`）替代固定退出价。
+   - 剔除触发瞬间流动性不足或触发钱包高比例已出货的不可跟单样本，计算延迟 `15s / 1m / 3m` 跟单收益及单地址拖累分（`dragScore`），反哺 [optimize_wallet_pool.mjs](file:///Users/windows/money-money-come/scripts/optimize_wallet_pool.mjs) 生成换血与剔除建议。
 
-同时会输出：
-
-- `trustScore`：地址信任分
-- `watchMode`：发现源 / 确认源 / 加仓观察 / 背景参考 / 排除留档
-- `reasons`：为什么给这个判断
-- `risks`：当前最大风险
-- `triggerRule`：这个地址参与提醒时应该怎么触发
-- `invalidators`：什么情况说明它该降权或移出
-
-这部分很关键。因为不是每个“聪明钱”都应该同等对待：
-
-- 早期叙事猎人可以帮你发现题材，但容易误伤
-- 稳健盈利派不一定最早，但适合做确认
-- 信仰加仓派要看它有没有退出能力
-- 热点切换手可以看热度，但不能单点盲跟
-- 链上打点机大概率只适合用来识别噪音
-
-## 核心功能四：批量筛选与分层
-
-批量导入后，Skill 会给每个地址计算 `walletValueScore`，并生成分层结果。
-
-评分不是只看收益，而是综合：
-
-| 维度 | 看什么 |
-| --- | --- |
-| 盈利能力 | 已实现 PnL、平均盈利、代表盈利 |
-| 稳定性 | 胜率、盈利 token 数、亏损分布 |
-| 活跃度 | 最近交易时间、近期活跃天数 |
-| Meme 适配 | 低市值买入占比、入场市值中位数 |
-| 样本质量 | 交易数、参与 token 数 |
-| 可跟随性 | 平均买入金额、交易节奏 |
-
-最终会分成：
-
-| 池子 | 含义 |
-| --- | --- |
-| 核心池 | 质量高、近期活跃、可以重点跟踪 |
-| 观察池 | 有亮点，但还需要更多样本验证 |
-| 降权池 | 有信息价值，但不适合作为主判断 |
-| 排除池 | 休眠、亏损、高频噪音或样本太薄 |
-
-命令：
-
-```bash
-OKX_PROFILE_TIME_FRAME_DAYS=3 npm run profiles
-npm run wallet-groups
-npm run export-curated
-```
-
-Solana：
-
-```bash
-OKX_PROFILE_TIME_FRAME_DAYS=3 npm run sol:profiles
-npm run sol:wallet-groups
-npm run sol:export-curated
-```
-
-## 地址导入
-
-你可以导入自己收集的钱包列表，每个地址可以附带名称和 emoji。
-
-```json
-[
-  {
-    "address": "0x...",
-    "name": "早期买入观察",
-    "emoji": ""
-  }
-]
-```
-
-BSC：
-
-```bash
-npm run import-wallets -- examples/smart_wallets_input.example.json
-```
-
-Solana：
-
-```bash
-npm run sol:import-wallets -- examples/solana_wallets_input.example.json
-```
-
-仓库里的示例文件只展示格式，不是精选地址池。
-
-## 信号通知只是辅助
-
-信号模块还在，但它的定位要摆正：
-
-它不是产品核心，只是把筛过的地址池结果推到你面前。
-
-正式提醒不是“某个地址买了”，而是“你认可的一组地址，在同一个时间窗口里，集中买入同一个 token”。
-
-默认逻辑：
-
-- 同一正向分组内 `3` 个核心钱包，在 `2` 分钟内买入同一 token，触发正式信号
-- 同一正向分组内 `3` 个核心钱包，标记为强信号
-- 同一正向分组内 `2` 个核心/观察钱包，在 `5` 分钟内买入同一 token，触发观察信号
-- 多个分组同时达标，标记为多组强信号
-- 观察信号只提醒，不进入模拟盘
-
-它真正看的不是“买没买”，而是：
-
-- 买入的钱包是不是你已经筛过的高质量地址
-- 这些钱包是不是同组、同类、同时间窗口共振
-- token 当前是早期起量，还是已经过热
-- 流动性、持有人、风险分是否还能看
-
-## 自定义配置
-
-你可以自己规定：几个钱包、多久时间、是否必须同组，才提醒。
-
-复制配置：
-
-```bash
-cp config/signal-rules.example.json config/signal-rules.json
-```
-
-示例：
-
-```json
-{
-  "private": {
-    "minWallets": 3,
-    "strongMinWallets": 3,
-    "windowMs": 120000,
-    "sameGroupRequired": true,
-    "observe": {
-      "enabled": true,
-      "minWallets": 2,
-      "windowMs": 300000,
-      "sameGroupRequired": true
-    }
-  }
-}
-```
-
-含义：
-
-- 正式信号：同组 3 个核心钱包，2 分钟内买入同一 token
-- 观察信号：同组 2 个钱包，5 分钟内买入同一 token
-- 不同组各 1 个钱包买入，只作为观察，不作为强提醒
-
-环境变量也可以覆盖：
-
-```bash
-MIN_PRIVATE_WALLETS=3
-STRONG_PRIVATE_WALLETS=3
-PRIVATE_WINDOW_MS=120000
-PRIVATE_SAME_GROUP_REQUIRED=1
-```
-
-## ETH Meme 雷达
-
-ETH 雷达是辅助模块，适合看 ETH 链上的 meme 热度。
-
-它可以合并：
-
-| 来源 | 作用 |
-| --- | --- |
-| OKX Signal | 看外部聪明钱 / KOL / Whale 聚合动向 |
-| Hot Tokens / price-info | 看成交量和热度是否突然放大 |
-| 私有 ETH 地址池 | 看你自己的观察地址是否首买共振 |
-| ETH Gas Radar | gas 升高时，看最近区块里大家在抢什么 token |
-
-雷达不会把所有 raw signal 都推给你，会先做：
-
-- `setup / confirm / late / avoid` 分级
-- 生命周期判断：早期、确认、过热、后排、流动性薄
-- 风险分：流动性、持有人、Top10 集中、卖出比例
-- 钱包集群：观察地址两两同买关系
-
-运行：
-
-```bash
-npm run monitor:eth-meme
-npm run review:eth-signals
-npm run brief:daily
-```
-
-如果配置 `ETH_RPC_URL`，Gas Radar 才能真正监测“主网 gas 变贵时大家正在抢什么”。
-
-## Telegram 输出
-
-Telegram 卡片要尽量克制，只保留真正有用的信息。
-
-地址画像卡会突出：
-
-- 人设名称
-- 地址身份
-- A/B/C/D 判断
-- 信任分
-- 跟踪用途
-- 核心数据
-- 代表盈利
-- 跟踪建议
-
-信号卡只作为辅助：
-
-```text
-🚨 ETH Meme 雷达
-
-🪙 名称：TOKEN ｜ Token Name
-🔗 合约：0x...
-📌 判断：确认 ｜ 早期起量
-📊 市值：$320.0K
-🧠 聪明钱买入金额：$12.3K
-💵 价格：0.00000123
-👥 持有人：142
-📝 备注：私有地址池与 OKX Signal 同时出现，优先复核。
-
-⚠️ 仅供观察，不构成买入建议。
-```
-
-![Telegram Wallet Card Demo](./assets/tg-wallet-card-demo.svg)
-
-## Daily Alpha Brief
-
-日报不是为了假装有胜率，而是把当天信号结构说清楚。
-
-它会总结：
-
-- 今日 ETH Gas 异动买入 Top Token
-- 私有地址池共振 Token
-- OKX Signal 与 Hot Token 重叠 Token
-- 昨日信号结构表现
-- 最近可能失效的规则
-
-运行：
-
-```bash
-npm run brief:daily
-ALPHA_BRIEF_SEND_TG=1 npm run brief:daily
-```
-
-如果还没有接入 15m / 1h / 6h 后验价格回放，它不会假装统计命中率，只会提示样本不足。
-
-## 安装
-
-```bash
-npx skills add https://github.com/qiuqiubuchongle-cloud/money-money-come
-```
-
-安装后重启 Codex / Agent，让 Skill 生效。
+---
 
 ## 快速开始
 
-BSC：
+### 前置依赖
+
+- Node.js `>= 20`
+- 已安装并登录 OKX `onchainos` CLI：
 
 ```bash
+onchainos wallet login
+onchainos wallet status
+```
+
+### 常用命令（BSC / EVM 与 Solana）
+
+```bash
+# 1. 批量导入地址（支持 json / csv / txt）
 npm run import-wallets -- examples/smart_wallets_input.example.json
-OKX_PROFILE_TIME_FRAME_DAYS=3 npm run profiles
+
+# 2. 查看单个钱包的社交画像（默认近30天，可指定 --days 90 与自定义昵称）
+npm run wallet-report -- 0x7e8fb0392542812476d9f2d0d71c01d1fa0776c5 --name "wick李" --days 90 --social
+
+# 3. 批量拉取 OKX 链上画像（默认近30天 + 仓位均值）
+npm run profiles
+
+# 4. 自动清洗异常地址、按三维规则拆成【信号组】并导出各组 JSON/TXT/CSV
 npm run wallet-groups
+
+# 5. 用自然语言生成/更新信号规则与 Telegram 推送模板
+npm run rules:nl -- --prompt "盈利组5个核心地址2分钟内同买，市值50万以下，推送模板只要币名、合约、市值、人数、一句话总结" --apply
+
+# 6. 信号质量回放与分组 A-B 对照
+npm run replay:signals -- --compare-by signalGroup
+
+# 7. 地址池排序、换血建议与精选导出
 npm run optimize:pool
 npm run export-curated
-npm run wallet-report -- 0x... --compact
-npm run rules:nl -- --prompt "盈利组至少3个聪明钱2分钟内同买，市值50万以下，卖出率低于45%" --apply
-npm run replay:signals -- --compare-by signalGroup
-```
 
-Solana：
-
-```bash
+# Solana 模式（或使用 sol:* 快捷命令）
 npm run sol:import-wallets -- examples/solana_wallets_input.example.json
-OKX_PROFILE_TIME_FRAME_DAYS=3 npm run sol:profiles
+npm run sol:profiles
 npm run sol:wallet-groups
-npm run sol:export-curated
-npm run sol:wallet-report -- <solana-wallet-address>
+npm run sol:optimize-pool
 ```
 
-服务器监控：
+### 启动监控与日报
 
 ```bash
 cp config/signal-rules.example.json config/signal-rules.json
 cp deploy/server.env.example deploy/server.env
-./deploy/run-server-monitor.sh
+npm run monitor           # BSC 分组信号与模拟观察
+npm run monitor:eth-meme  # ETH Meme 雷达
+npm run brief:daily       # 每日 Alpha 与信号结构复盘
 ```
 
-详细部署见 [`deploy/README-server.md`](./deploy/README-server.md)。
+---
 
-## Agentic Wallet 与数据源边界
+## 本地离线测试
 
-- Agentic Wallet 更适合做登录、签名、转账、合约调用等执行层能力
-- 本 Skill 的画像、交易、行情、Signal 数据主要来自 OnchainOS / OKX market、tracker、portfolio、signal 接口
-- 未来如果接入自动买卖，必须单独增加交易前风控、仓位、滑点、止盈止损和二次确认
+项目内置 7 组离线自测与端到端校验（不发送真实 Telegram 消息，不执行真实交易）：
 
-## 安全边界
+```bash
+npm run test:wallet-persona  # 人设决策与 6 维度社交画像卡断言
+npm run test:groups-3d       # 三维信号分组与休眠/噪音剔除测试
+npm run test:replay          # observed vs estimated 隔离与 A-B 回测测试
+npm run test:optimize-pool   # 地址池晋升、降级与剔除测试
+npm run test:rules-nl        # 自然语言规则解析与模板预览测试
+npm run test:e2e             # 导入 -> 清洗 -> 画像 -> 分组导出 -> 实时监控规则 -> 回测全链路测试
+npm run test:eth-meme        # ETH Meme 雷达分级与卡片格式化自测
+```
 
-- 不保存私钥
-- 不自动买卖
-- 不承诺收益
-- 示例地址只用于格式演示，不是精选地址池
-- Telegram token、OKX key、服务器 `.env` 不会进入公开仓库
-- 信号通知只是辅助，不是买入建议
+---
 
-## 适合谁
+## 安全与使用边界
 
-- 已经积累大量聪明钱地址，但缺少整理方法的人
-- 想把 BSC / Solana 地址统一做画像的人
-- 想给钱包建立人设、评分、分层和复盘记录的人
-- 想自己定义“几个钱包、多久时间、什么组别”才提醒的人
-- 想减少 Telegram 噪音，只看更高质量共振的人
-- 想用 Agent 搭建个人链上研究工作流的人
-
-## 风险提示
-
-本 Skill 仅用于链上分析、信号整理与提醒，不构成投资建议。
-
-任何实盘动作都建议额外复核：
-
-- 合约风险
-- 流动性
-- 持有人集中度
-- Dev / insider / bundler 风险
-- 代币叙事真实性
-- 仓位管理和止盈止损
+- **默认只做分析、分组、提醒与回测**，不保存私钥，不自动执行实盘交易。
+- `.env`、`deploy/server.env`、`config/signal-rules.json`、`data/` 与 `.ndjson` 日志均已加入 `.gitignore`，不会进入公开仓库。
+- 所有地址评分与信号提示仅作为链上研究辅助，不构成任何买入或投资建议；实盘前请自行核对合约权限、池子深度、前十持仓与 Bundler/Dev 风险。
