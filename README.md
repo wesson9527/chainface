@@ -7,6 +7,25 @@
 
 **ChainFace（Skill 名保留 `money-money-come`）就是用来替你管地址库、看懂每个钱包、并把对的人放进对的信号组里的。**
 
+### 效果预览（产品 Demo）
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="./assets/demo-social-card-wickli.jpg" alt="钱包社交画像卡 wick李" width="260" /><br />
+      <sub><b>社交画像卡（分享名片）</b></sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="./assets/demo-wallet-portrait-0x3f4f.jpg" alt="聪明钱画像手机端" width="260" /><br />
+      <sub><b>单地址跨链画像（App 视角）</b></sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="./assets/demo-signal-group-rules.jpg" alt="安全信号池分组监控与自然语言规则" width="260" /><br />
+      <sub><b>分组共振 & 自然语言规则</b></sub>
+    </td>
+  </tr>
+</table>
+
 ---
 
 ## 它能帮你干哪三件实事
